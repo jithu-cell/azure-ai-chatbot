@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Azure AI — ChatBot</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet">
+
+  <style>
+    /* ══════════════════════════════════════════════
+   DESIGN SYSTEM
+══════════════════════════════════════════════ */
+    :root {
+      --bg: #0a0b0f;
+      --bg2: #0f1117;
+      --surface: #13151c;
+      --surface2: #181b24;
+      --surface3: #1e2130;
+      --border: rgba(255, 255, 255, 0.07);
+      --border2: rgba(255, 255, 255, 0.12);
+      --azure: #2563eb;
+      --azure2: #3b82f6;
+      --azure3: #60a5fa;
+      --azure-glow: rgba(37, 99, 235, 0.25);
+      --cyan: #06b6d4;
+      --purple: #7c3aed;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #f1f5f9;
+      --text2: #94a3b8;
+      --text3: #475569;
+      --user-bg: #2563eb;
+      --bot-bg: transparent;
+      --r: 12px;
+      --r-sm: 8px;
+      --ease: cubic-bezier(0.4, 0, 0.2, 1);
+      --sidebar-w: 268px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* ── NOISE TEXTURE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 75% -5%, rgba(37, 99, 235, 0.1) 0%, transparent 55%),
+        radial-gradient(ellipse 50% 40% at -5% 85%, rgba(124, 58, 237, 0.07) 0%, transparent 50%),
+        radial-gradient(ellipse 30% 30% at 50% 110%, rgba(6, 182, 212, 0.05) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ══════════════════════════════════════════════
+   SIDEBAR
+══════════════════════════════════════════════ */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 10;
+      flex-shrink: 0;
+    }
+
+    /* Logo */
+    .sidebar-header {
+      padding: 20px 16px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* Animated Cloud Logo */
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #1d4ed8, #2563eb, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.4), 0 4px 24px rgba(37, 99, 235, 0.35);
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .logo-icon::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(255, 255, 255, 0.15) 50%, transparent 60%);
+      animation: shimmer 3s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0% {
+        transform: translateX(-100%) rotate(20deg);
+      }
+
+      100% {
+        transform: translateX(200%) rotate(20deg);
+      }
+    }
+
+    .logo-icon svg {
+      width: 22px;
+      height: 22px;
+      color: #fff;
+      position: relative;
+      z-index: 1;
+    }
+
+    .logo-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+      line-height: 1;
+    }
+
+    .logo-tag {
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--azure3);
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* New Chat Button */
+    .new-chat-btn {
+      width: 100%;
+      padding: 9px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: var(--r-sm);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s var(--ease);
+    }
+
+    .new-chat-btn:hover {
+      background: var(--surface3);
+      border-color: rgba(37, 99, 235, 0.4);
+      box-shadow: 0 0 16px rgba(37, 99, 235, 0.12);
+      color: #fff;
+    }
+
+    .new-chat-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      color: var(--azure3);
+    }
+
+    /* History */
+    .history-section {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 8px;
+    }
+
+    .history-section::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .history-section::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 2px;
+    }
+
+    .history-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text3);
+      margin-bottom: 6px;
+      padding: 0 8px;
+    }
+
+    .chat-item {
+      padding: 9px 10px;
+      border-radius: var(--r-sm);
+      cursor: pointer;
+      transition: background 0.15s var(--ease);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 1px;
+    }
+
+    .chat-item:hover {
+      background: var(--surface2);
+    }
+
+    .chat-item.active {
+      background: rgba(37, 99, 235, 0.12);
+      border: 1px solid rgba(37, 99, 235, 0.2);
+    }
+
+    .chat-item.active .chat-item-text {
+      color: var(--azure3);
+    }
+
+    .chat-item-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: rgba(37, 99, 235, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .chat-item-icon svg {
+      width: 11px;
+      height: 11px;
+      color: var(--azure3);
+    }
+
+    .chat-item-text {
+      font-size: 12.5px;
+      color: var(--text2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 400;
+    }
+
+    /* Sidebar footer */
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      background: rgba(16, 185, 129, 0.06);
+      border: 1px solid rgba(16, 185, 129, 0.15);
+      border-radius: 8px;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse-dot 2.5s ease infinite;
+    }
+
+    @keyframes pulse-dot {
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 6px var(--green);
+      }
+
+      50% {
+        opacity: 0.6;
+        box-shadow: 0 0 14px var(--green);
+      }
+    }
+
+    .status-text {
+      font-size: 11.5px;
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    /* ══════════════════════════════════════════════
+   MAIN AREA
+══════════════════════════════════════════════ */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+    }
+
+    /* Topbar */
+    .topbar {
+      padding: 0 24px;
+      height: 56px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(10, 11, 15, 0.7);
+      backdrop-filter: blur(16px);
+      flex-shrink: 0;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .model-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      background: rgba(37, 99, 235, 0.08);
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 20px;
+      font-size: 11.5px;
+      color: var(--azure3);
+      font-weight: 500;
+    }
+
+    .model-dot {
+      width: 5px;
+      height: 5px;
+      background: var(--azure2);
+      border-radius: 50%;
+      box-shadow: 0 0 6px var(--azure2);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: transparent;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--text2);
+    }
+
+    .icon-btn:hover {
+      background: var(--surface2);
+      color: var(--text);
+      border-color: var(--border2);
+    }
+
+    .icon-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* ══════════════════════════════════════════════
+   WELCOME SCREEN
+══════════════════════════════════════════════ */
+    .welcome-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      text-align: center;
+      animation: fadeSlideUp 0.5s var(--ease) forwards;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Animated Cloud Orb */
+    .welcome-orb {
+      position: relative;
+      width: 88px;
+      height: 88px;
+      margin-bottom: 28px;
+    }
+
+    .orb-ring {
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1px solid rgba(37, 99, 235, 0.2);
+      animation: orb-spin 12s linear infinite;
+    }
+
+    .orb-ring::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--azure2);
+      transform: translateX(-50%) translateY(-50%);
+      box-shadow: 0 0 12px var(--azure2);
+    }
+
+    @keyframes orb-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .orb-ring-2 {
+      position: absolute;
+      inset: -18px;
+      border-radius: 50%;
+      border: 1px solid rgba(6, 182, 212, 0.12);
+      animation: orb-spin 20s linear infinite reverse;
+    }
+
+    .orb-ring-2::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 20%;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      transform: translateY(50%);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .orb-core {
+      width: 88px;
+      height: 88px;
+      border-radius: 26px;
+      background: linear-gradient(135deg, #1e3a8a, #2563eb, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.5), 0 0 50px rgba(37, 99, 235, 0.3), 0 0 100px rgba(37, 99, 235, 0.1);
+      animation: orb-float 4s ease-in-out infinite;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .orb-core::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 40%, rgba(255, 255, 255, 0.12) 50%, transparent 60%);
+      animation: shimmer 4s ease-in-out infinite;
+    }
+
+    .orb-core svg {
+      width: 42px;
+      height: 42px;
+      color: #fff;
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes orb-float {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-7px);
+      }
+    }
+
+    .welcome-title {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #f8fafc 30%, var(--azure3) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1.15;
+      margin-bottom: 10px;
+    }
+
+    .welcome-sub {
+      font-size: 14.5px;
+      color: var(--text2);
+      max-width: 380px;
+      line-height: 1.65;
+      margin-bottom: 36px;
+      font-weight: 400;
+    }
+
+    /* Suggestion Cards */
+    .suggestion-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .suggestion-card {
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s var(--ease);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .suggestion-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.06), transparent);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .suggestion-card:hover {
+      border-color: rgba(37, 99, 235, 0.35);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(37, 99, 235, 0.15);
+    }
+
+    .suggestion-card:hover::before {
+      opacity: 1;
+    }
+
+    .suggestion-icon {
+      font-size: 20px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .suggestion-text {
+      font-size: 12.5px;
+      color: var(--text2);
+      line-height: 1.4;
+      font-weight: 500;
+    }
+
+    .suggestion-card:hover .suggestion-text {
+      color: var(--text);
+    }
+
+    /* ══════════════════════════════════════════════
+   CHAT AREA
+══════════════════════════════════════════════ */
+    .chat-area-wrapper {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .chat-area-wrapper::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 32px;
+      z-index: 2;
+      pointer-events: none;
+      background: linear-gradient(to bottom, var(--bg), transparent);
+    }
+
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      scroll-behavior: smooth;
+    }
+
+    .chat-area::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .chat-area::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 2px;
+    }
+
+    /* ══════════════════════════════════════════════
+   MESSAGES  — ChatGPT style
+══════════════════════════════════════════════ */
+    .msg-row {
+      display: flex;
+      gap: 0;
+      animation: msgIn 0.3s var(--ease) forwards;
+      opacity: 0;
+      padding: 0;
+    }
+
+    @keyframes msgIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Bot message — full width stripe like ChatGPT */
+    .msg-row.bot {
+      background: rgba(255, 255, 255, 0.018);
+      border-top: 1px solid rgba(255, 255, 255, 0.04);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      padding: 20px 0;
+    }
+
+    .msg-row.user {
+      padding: 20px 0;
+      justify-content: flex-end;
+    }
+
+    .msg-inner {
+      max-width: 760px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .msg-row.user .msg-inner {
+      justify-content: flex-end;
+    }
+
+    /* Avatars */
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    .avatar.bot-av {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb, #0ea5e9);
+      box-shadow: 0 0 16px rgba(37, 99, 235, 0.3);
+      color: #fff;
+    }
+
+    .avatar.bot-av svg {
+      width: 17px;
+      height: 17px;
+      color: #fff;
+    }
+
+    .avatar.user-av {
+      background: linear-gradient(135deg, #5b21b6, #7c3aed);
+      box-shadow: 0 0 14px rgba(124, 58, 237, 0.35);
+      color: #fff;
+      font-size: 13px;
+    }
+
+    /* Message content */
+    .msg-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .msg-row.user .msg-content {
+      flex: none;
+      max-width: 72%;
+    }
+
+    /* Bot bubble — clean text style */
+    .bubble.bot-bubble {
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: var(--text);
+      font-weight: 400;
+    }
+
+    .bubble.bot-bubble b {
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .bubble.bot-bubble h3 {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 14px 0 6px;
+      color: #fff;
+    }
+
+    .bubble.bot-bubble h4 {
+      font-size: 14.5px;
+      font-weight: 600;
+      margin: 12px 0 5px;
+      color: #fff;
+    }
+
+    .bubble.bot-bubble ul {
+      padding-left: 20px;
+      margin: 8px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bubble.bot-bubble li {
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: var(--text);
+      list-style-type: disc;
+    }
+
+    /* User bubble — pill */
+    .bubble.user-bubble {
+      background: var(--user-bg);
+      padding: 11px 16px;
+      border-radius: 18px 18px 4px 18px;
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: #fff;
+      font-weight: 400;
+      display: inline-block;
+      box-shadow: 0 4px 20px rgba(37, 99, 235, 0.25);
+    }
+
+    /* Sender label */
+    .msg-sender {
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      letter-spacing: 0.01em;
+    }
+
+    .bot-av-label {
+      color: var(--azure3);
+    }
+
+    .user-av-label {
+      display: none;
+    }
+
+    /* Timestamp */
+    .msg-meta {
+      font-size: 10.5px;
+      color: var(--text3);
+      margin-top: 6px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Typing indicator */
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 0;
+    }
+
+    .typing-indicator span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--azure3);
+      display: inline-block;
+      animation: bounce 1.3s ease infinite;
+    }
+
+    .typing-indicator span:nth-child(2) {
+      animation-delay: 0.18s;
+      background: var(--cyan);
+    }
+
+    .typing-indicator span:nth-child(3) {
+      animation-delay: 0.36s;
+      background: var(--azure2);
+    }
+
+    @keyframes bounce {
+
+      0%,
+      60%,
+      100% {
+        transform: translateY(0);
+        opacity: 0.5;
+      }
+
+      30% {
+        transform: translateY(-7px);
+        opacity: 1;
+      }
+    }
+
+    /* ══════════════════════════════════════════════
+   PDF BUBBLE
+══════════════════════════════════════════════ */
+    .pdf-bubble-wrap {
+      padding: 16px 0;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .pdf-bubble-wrap .msg-inner {
+      justify-content: flex-end;
+    }
+
+    .pdf-bubble {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      padding: 14px 16px;
+      max-width: 320px;
+      transition: all 0.2s;
+    }
+
+    .pdf-bubble-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(37, 99, 235, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--azure3);
+    }
+
+    .pdf-bubble-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .pdf-bubble-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .pdf-bubble-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--azure3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 200px;
+    }
+
+    .pdf-bubble-meta {
+      font-size: 11.5px;
+      color: var(--text3);
+    }
+
+    .pdf-bubble-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      margin-top: 3px;
+    }
+
+    .pdf-bubble-status svg {
+      width: 11px;
+      height: 11px;
+    }
+
+    /* ══════════════════════════════════════════════
+   INPUT AREA
+══════════════════════════════════════════════ */
+    .input-area {
+      padding: 12px 24px 20px;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .input-outer {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .input-wrap {
+      display: flex;
+      gap: 0;
+      align-items: flex-end;
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      padding: 8px 8px 8px 14px;
+      transition: all 0.2s var(--ease);
+      box-shadow: 0 0 0 0 transparent;
+    }
+
+    .input-wrap:focus-within {
+      border-color: rgba(37, 99, 235, 0.45);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08), 0 4px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    #plusBtn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text2);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 8px;
+      transition: all 0.2s;
+      flex-shrink: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    #plusBtn:hover {
+      background: rgba(37, 99, 235, 0.15);
+      border-color: rgba(37, 99, 235, 0.3);
+      color: var(--azure3);
+    }
+
+    #msg {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14.5px;
+      padding: 6px 0;
+      resize: none;
+      max-height: 140px;
+      line-height: 1.6;
+    }
+
+    #msg::placeholder {
+      color: var(--text3);
+    }
+
+    .send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--azure);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+      flex-shrink: 0;
+      box-shadow: 0 2px 12px rgba(37, 99, 235, 0.35);
+    }
+
+    .send-btn:hover {
+      background: var(--azure2);
+      transform: scale(1.06);
+      box-shadow: 0 4px 20px rgba(37, 99, 235, 0.5);
+    }
+
+    .send-btn:active {
+      transform: scale(0.96);
+    }
+
+    .send-btn svg {
+      width: 16px;
+      height: 16px;
+      color: #fff;
+    }
+
+    .input-hint {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text3);
+      margin-top: 8px;
+      letter-spacing: 0.01em;
+    }
+
+    /* ══════════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════════ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border2);
+      border-radius: 18px;
+      padding: 26px;
+      width: 100%;
+      max-width: 400px;
+      margin: 16px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+      animation: modalIn 0.25s var(--ease);
+    }
+
+    @keyframes modalIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 5px;
+    }
+
+    .modal-sub {
+      font-size: 13px;
+      color: var(--text2);
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    .modal-file-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(37, 99, 235, 0.08);
+      border: 1px solid rgba(37, 99, 235, 0.2);
+      border-radius: 9px;
+      padding: 9px 12px;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: var(--azure3);
+    }
+
+    .modal-file-pill svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .modal-email-label {
+      font-size: 11.5px;
+      color: var(--text2);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .modal-email-input {
+      width: 100%;
+      padding: 10px 13px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 9px;
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 16px;
+    }
+
+    .modal-email-input:focus {
+      border-color: rgba(37, 99, 235, 0.5);
+    }
+
+    .modal-email-input::placeholder {
+      color: var(--text3);
+    }
+
+    .modal-btn-row {
+      display: flex;
+      gap: 9px;
+    }
+
+    .modal-btn-upload {
+      flex: 1;
+      padding: 11px 0;
+      background: var(--azure);
+      border: none;
+      border-radius: 9px;
+      color: white;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 2px 12px rgba(37, 99, 235, 0.3);
+    }
+
+    .modal-btn-upload:hover {
+      background: var(--azure2);
+      box-shadow: 0 4px 20px rgba(37, 99, 235, 0.45);
+    }
+
+    .modal-btn-upload:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .modal-btn-cancel {
+      padding: 11px 18px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: var(--text2);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .modal-btn-cancel:hover {
+      background: var(--surface3);
+      color: var(--text);
+    }
+
+    .modal-email-note {
+      font-size: 11px;
+      color: var(--text3);
+      text-align: center;
+      margin-top: 11px;
+      line-height: 1.4;
+    }
+
+    /* ══════════════════════════════════════════════
+   AUTH BUTTONS
+══════════════════════════════════════════════ */
+    #loginBtn {
+      padding: 6px 16px;
+      border-radius: 8px;
+      border: none;
+      background: var(--azure);
+      color: white;
+      cursor: pointer;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.3);
+    }
+
+    #loginBtn:hover {
+      background: var(--azure2);
+    }
+
+    #logoutBtn {
+      display: none;
+      padding: 6px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border2);
+      background: var(--surface2);
+      color: var(--text2);
+      cursor: pointer;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    #logoutBtn:hover {
+      background: var(--surface3);
+      color: var(--text);
+    }
+
+    #userInfo {
+      font-size: 12px;
+      color: var(--text2);
+      max-width: 140px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      display: none;
+    }
+
+    /* ══════════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════════ */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--surface2);
+      border: 1px solid rgba(0, 212, 100, 0.3);
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 13px;
+      color: var(--green);
+      opacity: 0;
+      transition: all 0.3s var(--ease);
+      z-index: 300;
+      pointer-events: none;
+      backdrop-filter: blur(10px);
+      font-weight: 500;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ══════════════════════════════════════════════
+   LANG BADGE
+══════════════════════════════════════════════ */
+    .lang-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(6, 182, 212, 0.2);
+      font-size: 10px;
+      color: var(--cyan);
+      font-weight: 600;
+      margin-left: 8px;
+      vertical-align: middle;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .lang-badge-dot {
+      width: 4px;
+      height: 4px;
+      background: var(--cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 5px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    /* ══════════════════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════════════════ */
+    @media (max-width: 768px) {
+      .sidebar {
+        display: none;
+      }
+
+      .topbar {
+        padding: 0 16px;
+      }
+
+      .chat-area {
+        padding: 16px 0;
+      }
+
+      .input-area {
+        padding: 10px 12px 18px;
+      }
+
+      .suggestion-grid {
+        grid-template-columns: 1fr;
+        max-width: 340px;
+      }
+
+      .msg-inner {
+        padding: 0 16px;
+      }
+    }
+  </style>
+
+  <script src="https://alcdn.msauth.net/browser/2.38.0/js/msal-browser.min.js"></script>
+</head>
+
+<body>
+
+  <!-- ══ SIDEBAR ══ -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-wrap">
+        <div class="logo-icon">
+          <!-- Cloud SVG logo -->
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+          </svg>
+        </div>
+        <div class="logo-text">
+          <div class="logo-name">Azure AI</div>
+          <div class="logo-tag">Intelligent Assistant</div>
+        </div>
+      </div>
+      <button class="new-chat-btn" onclick="newChat()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        New Conversation
+      </button>
+    </div>
+
+    <div class="history-section">
+      <div class="history-label">Recent</div>
+      <div id="history"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="status-pill">
+        <div class="status-dot"></div>
+        <div class="status-text">Connected to Azure</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ MAIN ══ -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title">Chat</div>
+        <div class="model-pill">
+          <div class="model-dot"></div>
+          GPT-4o Azure
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="icon-btn" title="Clear chat" onclick="newChat()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14H6L5 6M10 11v6M14 11v6M9 6V4h6v2" />
+          </svg>
+        </div>
+        <span id="userInfo"></span>
+        <button id="loginBtn" onclick="doLogin()">Login</button>
+        <button id="logoutBtn" onclick="doLogout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="chat-area-wrapper">
+      <div id="chat" class="chat-area">
+        <div class="welcome-screen" id="welcome">
+          <div class="welcome-orb">
+            <div class="orb-ring"></div>
+            <div class="orb-ring-2"></div>
+            <div class="orb-core">
+              <!-- Animated cloud icon -->
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+              </svg>
+            </div>
+          </div>
+
+          <h1 class="welcome-title">Azure AI Assistant</h1>
+          <p class="welcome-sub">Powered by Microsoft Azure OpenAI GPT-4o. Ask me anything, analyze documents, or
+            explore ideas with AI.</p>
+
+          <div class="suggestion-grid">
+            <div class="suggestion-card" onclick="useSuggestion('Summarize a document for me')">
+              <span class="suggestion-icon">📄</span><span class="suggestion-text">Summarize a document</span>
+            </div>
+            <div class="suggestion-card" onclick="useSuggestion('Help me write professional content')">
+              <span class="suggestion-icon">✍️</span><span class="suggestion-text">Write professional content</span>
+            </div>
+            <div class="suggestion-card" onclick="useSuggestion('Analyze data and give insights')">
+              <span class="suggestion-icon">📊</span><span class="suggestion-text">Analyze data &amp; insights</span>
+            </div>
+            <div class="suggestion-card" onclick="useSuggestion('Answer a technical question')">
+              <span class="suggestion-icon">💡</span><span class="suggestion-text">Answer technical questions</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-outer">
+        <div class="input-wrap">
+          <button id="plusBtn" onclick="openFilePicker()" title="Upload PDF">＋</button>
+          <input type="file" id="pdfFile" accept=".pdf" hidden onchange="uploadPDF()" />
+          <textarea id="msg" placeholder="Message Azure AI..." rows="1" onkeydown="handleKey(event)"
+            oninput="autoResize(this)"></textarea>
+          <button class="send-btn" onclick="send()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+          </button>
+        </div>
+        <div class="input-hint">Press Enter to send &nbsp;·&nbsp; Shift+Enter for new line</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PDF UPLOAD MODAL ══ -->
+  <div class="modal-overlay" id="pdfModal" style="display:none;" onclick="handleModalOverlayClick(event)">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-title">📎 Upload PDF</div>
+      <div class="modal-sub">Your PDF will be processed and the AI can answer questions about its content.</div>
+      <div class="modal-file-pill" id="modalFilePill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+        </svg>
+        <span id="modalFileName">No file selected</span>
+      </div>
+      <label class="modal-email-label" for="modalEmail">
+        📧 Email address (optional — get notified when upload completes)
+      </label>
+      <input class="modal-email-input" type="email" id="modalEmail" placeholder="you@example.com"
+        autocomplete="email" />
+      <div class="modal-btn-row">
+        <button class="modal-btn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="modal-btn-upload" id="modalUploadBtn" onclick="doUpload()">
+          Upload &amp; Process
+        </button>
+      </div>
+      <div class="modal-email-note">
+        Email is optional. Upload works with or without it.
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ============================================================
+    // ⚙️  CONFIG — UPDATE THESE VALUES FOR YOUR DEPLOYMENT
+    // ============================================================
+    // Azure AD App Registration Client ID
+    // (Azure Portal → Azure Active Directory → App registrations → chatbot-login-app)
+    var CLIENT_ID = "YOUR_AZURE_AD_CLIENT_ID";
+    // Azure Functions URLs
+    // Option A: Use direct Function App URL (add ?code= from Azure Portal → Functions → Get Function URL)
+    // Option B: Use API Management gateway URL (recommended for production)
+    // Local dev: http://localhost:7071/api/chatbot-api
+    var API = "https://YOUR-FUNCTION-APP.azurewebsites.net/api/chatbot-api?code=YOUR_FUNCTION_KEY";
+    var UPLOAD_API = "https://YOUR-FUNCTION-APP.azurewebsites.net/api/upload-pdf?code=YOUR_FUNCTION_KEY";
+    // ============================================================
+
+    var msalConfig = {
+      auth: {
+        clientId: CLIENT_ID,
+        authority: "https://login.microsoftonline.com/common",
+        redirectUri: window.location.href.split("?")[0].split("#")[0]
+      },
+      cache: { cacheLocation: "sessionStorage", storeAuthStateInCookie: false },
+      system: { navigateToLoginRequestUrl: false, allowNativeBroker: false }
+    };
+
+    var msalInstance = new msal.PublicClientApplication(msalConfig);
+    var SCOPES = ["openid", "profile", "email"];
+    var loginBusy = false;
+
+    // Language names
+    var LANG_NAMES = {
+      "ml": "Malayalam", "ta": "Tamil", "hi": "Hindi", "ar": "Arabic", "fr": "French",
+      "de": "German", "es": "Spanish", "zh-Hans": "Chinese", "ja": "Japanese", "ko": "Korean",
+      "ru": "Russian", "pt": "Portuguese", "it": "Italian", "nl": "Dutch", "tr": "Turkish",
+      "bn": "Bengali", "te": "Telugu", "kn": "Kannada", "mr": "Marathi", "ur": "Urdu"
+    };
+
+    // ── Guest ID ──────────────────────────────────────────────
+    function getGuestId() {
+      var id = localStorage.getItem("az_guest_id");
+      if (!id) {
+        id = "g_" + Date.now().toString(36) + Math.random().toString(36).slice(2);
+        localStorage.setItem("az_guest_id", id);
+      }
+      return id;
+    }
+
+    // ── State ─────────────────────────────────────────────────
+    var chatEl = document.getElementById("chat");
+    var hasMessages = false;
+    var currentSessionId = null;
+    var loggedInUser = null;
+
+    // ── Build headers ─────────────────────────────────────────
+    async function buildHeaders(includeContentType) {
+      var h = {};
+      if (includeContentType) h["Content-Type"] = "application/json";
+      if (loggedInUser) {
+        try {
+          var accs = msalInstance.getAllAccounts();
+          if (accs.length > 0) {
+            var r = await msalInstance.acquireTokenSilent({ scopes: SCOPES, account: accs[0] });
+            h["Authorization"] = "Bearer " + r.idToken;
+            return h;
+          }
+        } catch (e) { console.warn("Silent token failed:", e.errorCode); }
+      }
+      h["X-Guest-Id"] = getGuestId();
+      return h;
+    }
+
+    // ── Login ─────────────────────────────────────────────────
+    async function doLogin() {
+      if (loginBusy) { showToast("Login already in progress...", "info"); return; }
+      loginBusy = true;
+      document.getElementById("loginBtn").disabled = true;
+      document.getElementById("loginBtn").textContent = "Signing in...";
+      try {
+        var resp = await msalInstance.loginPopup({ scopes: SCOPES });
+        loggedInUser = resp.account;
+        applyLoggedInUI(loggedInUser.name, loggedInUser.username);
+        showToast("👋 Welcome " + (loggedInUser.name || loggedInUser.username) + "!", "success");
+        await loadHistory();
+      } catch (err) {
+        if (err.errorCode !== "user_cancelled" && err.errorCode !== "access_denied") {
+          showToast("Login failed: " + (err.errorMessage || err.message || err.errorCode), "error");
+        }
+      } finally {
+        loginBusy = false;
+        document.getElementById("loginBtn").disabled = false;
+        document.getElementById("loginBtn").textContent = "Login";
+      }
+    }
+
+    // ── Logout ────────────────────────────────────────────────
+    async function doLogout() {
+      try {
+        var accs = msalInstance.getAllAccounts();
+        if (accs.length > 0) await msalInstance.logoutPopup({ account: accs[0] });
+      } catch (e) { }
+      loggedInUser = null;
+      applyLoggedOutUI();
+      document.getElementById("history").innerHTML =
+        '<div style="font-size:12px;color:var(--text3);padding:8px 4px">Login to see history</div>';
+      showToast("Logged out", "info");
+    }
+
+    // ── UI helpers ────────────────────────────────────────────
+    function applyLoggedInUI(name, email) {
+      var info = document.getElementById("userInfo");
+      info.innerText = email || name || "";
+      info.style.display = "inline";
+      document.getElementById("loginBtn").style.display = "none";
+      document.getElementById("logoutBtn").style.display = "inline-block";
+    }
+
+    function applyLoggedOutUI() {
+      var info = document.getElementById("userInfo");
+      info.innerText = "";
+      info.style.display = "none";
+      document.getElementById("loginBtn").style.display = "inline-block";
+      document.getElementById("logoutBtn").style.display = "none";
+    }
+
+    // ── Init ─────────────────────────────────────────────────
+    (async function init() {
+      try {
+        var resp = await msalInstance.handleRedirectPromise();
+        if (resp && resp.account) {
+          loggedInUser = resp.account;
+          applyLoggedInUI(loggedInUser.name, loggedInUser.username);
+          await loadHistory(); return;
+        }
+        var accs = msalInstance.getAllAccounts();
+        if (accs.length > 0) {
+          loggedInUser = accs[0];
+          applyLoggedInUI(loggedInUser.name, loggedInUser.username);
+          await loadHistory();
+        } else {
+          applyLoggedOutUI();
+          showAnonSidebar();
+        }
+      } catch (e) { console.warn("Init error:", e); applyLoggedOutUI(); }
+    })();
+
+    // ── Helpers ───────────────────────────────────────────────
+    function getTime() {
+      return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function openFilePicker() { document.getElementById("pdfFile").click(); }
+
+    function escHtml(s) {
+      if (!s) return "";
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function hideWelcome() {
+      if (!hasMessages) {
+        var w = document.getElementById("welcome");
+        if (w) {
+          w.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+          w.style.opacity = "0";
+          w.style.transform = "scale(0.97)";
+          setTimeout(function () { if (w.parentNode) w.remove(); }, 260);
+        }
+        hasMessages = true;
+      }
+    }
+
+    function formatBotText(text) {
+      text = text.replace(/\*\*([\s\S]*?)\*\*/g, "<b>$1</b>");
+      text = text.replace(/^[ \t]*[-*][ \t]+(.*)$/gm, "<li>$1</li>");
+      text = text.replace(/((<li>[^]*?<\/li>\n*)+)/g, "<ul>$1</ul>");
+      text = text.replace(/^## (.*)$/gm, "<h4>$1</h4>");
+      text = text.replace(/^# (.*)$/gm, "<h3>$1</h3>");
+      text = text.replace(/\n/g, "<br>");
+      return text;
+    }
+
+    // ── Add message ──────────────────────────────────────────
+    function addMessage(text, type, detectedLang) {
+      hideWelcome();
+      var row = document.createElement("div");
+      row.className = "msg-row " + type;
+
+      var inner = document.createElement("div");
+      inner.className = "msg-inner";
+
+      if (type === "bot") {
+        // Azure cloud avatar
+        var av = document.createElement("div");
+        av.className = "avatar bot-av";
+        av.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
+
+        var contentWrap = document.createElement("div");
+        contentWrap.className = "msg-content";
+
+        var sender = document.createElement("div");
+        sender.className = "msg-sender bot-av-label";
+        sender.textContent = "Azure AI";
+
+        var bubble = document.createElement("div");
+        bubble.className = "bubble bot-bubble";
+        bubble.innerHTML = formatBotText(text);
+
+        var meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.textContent = getTime();
+
+        if (detectedLang && detectedLang !== "en") {
+          var langName = LANG_NAMES[detectedLang] || detectedLang.toUpperCase();
+          var badge = document.createElement("span");
+          badge.className = "lang-badge";
+          badge.innerHTML = '<span class="lang-badge-dot"></span>' + langName;
+          meta.appendChild(badge);
+        }
+
+        contentWrap.appendChild(sender);
+        contentWrap.appendChild(bubble);
+        contentWrap.appendChild(meta);
+        inner.appendChild(av);
+        inner.appendChild(contentWrap);
+
+      } else {
+        // User message — right aligned
+        var contentWrap = document.createElement("div");
+        contentWrap.className = "msg-content";
+
+        var bubble = document.createElement("div");
+        bubble.className = "bubble user-bubble";
+        bubble.textContent = text;
+
+        var meta = document.createElement("div");
+        meta.className = "msg-meta";
+        meta.style.textAlign = "right";
+        meta.textContent = getTime();
+
+        var av = document.createElement("div");
+        av.className = "avatar user-av";
+        // Show first letter of email or "U"
+        var initials = "U";
+        if (loggedInUser && loggedInUser.username) initials = loggedInUser.username[0].toUpperCase();
+        av.textContent = initials;
+
+        contentWrap.appendChild(bubble);
+        contentWrap.appendChild(meta);
+        inner.appendChild(contentWrap);
+        inner.appendChild(av);
+      }
+
+      row.appendChild(inner);
+      chatEl.appendChild(row);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return row;
+    }
+
+    function addTyping() {
+      hideWelcome();
+      var row = document.createElement("div");
+      row.className = "msg-row bot";
+      var inner = document.createElement("div");
+      inner.className = "msg-inner";
+      var av = document.createElement("div");
+      av.className = "avatar bot-av";
+      av.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>';
+      var contentWrap = document.createElement("div");
+      contentWrap.className = "msg-content";
+      var sender = document.createElement("div");
+      sender.className = "msg-sender bot-av-label";
+      sender.textContent = "Azure AI";
+      var bubble = document.createElement("div");
+      bubble.className = "bubble bot-bubble";
+      bubble.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+      contentWrap.appendChild(sender);
+      contentWrap.appendChild(bubble);
+      inner.appendChild(av);
+      inner.appendChild(contentWrap);
+      row.appendChild(inner);
+      chatEl.appendChild(row);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return row;
+    }
+
+    // ── Send ─────────────────────────────────────────────────
+    async function send() {
+      var input = document.getElementById("msg");
+      var message = input.value.trim();
+      if (!message) return;
+
+      addMessage(message, "user");
+      input.value = "";
+      input.style.height = "auto";
+
+      var typingRow = addTyping();
+
+      try {
+        var headers = await buildHeaders(true);
+        var res = await fetch(API, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({ message: message, sessionId: currentSessionId })
+        });
+
+        var txt = await res.text();
+        if (!res.ok) {
+          var errMsg = txt;
+          try { errMsg = JSON.parse(txt).error || txt; } catch (_) { }
+          throw new Error("API " + res.status + ": " + errMsg);
+        }
+
+        var data = JSON.parse(txt);
+        typingRow.remove();
+        currentSessionId = data.sessionId;
+        addMessage(data.reply || "No response received.", "bot", data.detectedLang || null);
+
+        if (loggedInUser) loadHistory();
+        else showAnonSidebar();
+
+      } catch (err) {
+        console.error("send() error:", err);
+        typingRow.remove();
+        addMessage("⚠️ " + err.message, "bot");
+      }
+    }
+
+    function handleKey(e) {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+    }
+
+    function autoResize(el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 140) + "px";
+    }
+
+    function useSuggestion(text) {
+      document.getElementById("msg").value = text;
+      document.getElementById("msg").focus();
+    }
+
+    // ── New Chat ─────────────────────────────────────────────
+    function newChat() {
+      chatEl.innerHTML =
+        '<div class="welcome-screen" id="welcome">'
+        + '<div class="welcome-orb"><div class="orb-ring"></div><div class="orb-ring-2"></div>'
+        + '<div class="orb-core"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg></div></div>'
+        + '<h1 class="welcome-title">Azure AI Assistant</h1>'
+        + '<p class="welcome-sub">Powered by Microsoft Azure OpenAI GPT-4o. Ask me anything, analyze documents, or explore ideas with AI.</p>'
+        + '<div class="suggestion-grid">'
+        + '<div class="suggestion-card" onclick="useSuggestion(\'Summarize a document for me\')"><span class="suggestion-icon">📄</span><span class="suggestion-text">Summarize a document</span></div>'
+        + '<div class="suggestion-card" onclick="useSuggestion(\'Help me write professional content\')"><span class="suggestion-icon">✍️</span><span class="suggestion-text">Write professional content</span></div>'
+        + '<div class="suggestion-card" onclick="useSuggestion(\'Analyze data and give insights\')"><span class="suggestion-icon">📊</span><span class="suggestion-text">Analyze data &amp; insights</span></div>'
+        + '<div class="suggestion-card" onclick="useSuggestion(\'Answer a technical question\')"><span class="suggestion-icon">💡</span><span class="suggestion-text">Answer technical questions</span></div>'
+        + '</div></div>';
+      hasMessages = false;
+      currentSessionId = null;
+    }
+
+    // ── History ───────────────────────────────────────────────
+    async function loadHistory() {
+      try {
+        var headers = await buildHeaders(false);
+        var res = await fetch(API, { method: "GET", headers: headers });
+        if (!res.ok) { console.error("History failed:", res.status); return; }
+        var data = await res.json();
+        renderHistoryList(data);
+      } catch (err) { console.error("loadHistory:", err); }
+    }
+
+    function showAnonSidebar() {
+      var el = document.getElementById("history");
+      if (currentSessionId) {
+        el.innerHTML =
+          '<div class="chat-item active">'
+          + '<div class="chat-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>'
+          + '<span class="chat-item-text">Current chat</span></div>'
+          + '<div style="font-size:11px;color:var(--text3);padding:6px 8px;line-height:1.5">🔒 Login to save &amp; view history</div>';
+      } else {
+        el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:8px 4px">🔒 Login to save history</div>';
+      }
+    }
+
+    function renderHistoryList(data) {
+      var el = document.getElementById("history");
+      el.innerHTML = "";
+      if (!Array.isArray(data) || data.length === 0) {
+        el.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:8px 4px">No conversations yet.</div>';
+        return;
+      }
+      data.forEach(function (h) {
+        var d = document.createElement("div");
+        d.className = "chat-item";
+        if (h.sessionId === currentSessionId) d.classList.add("active");
+        var title = (h.title || "New Chat").substring(0, 42);
+        d.innerHTML =
+          '<div class="chat-item-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>'
+          + '<span class="chat-item-text">' + escHtml(title) + '</span>';
+        d.onclick = function () { loadSession(h.sessionId); };
+        el.appendChild(d);
+      });
+    }
+
+    async function loadSession(sessionId) {
+      try {
+        var headers = await buildHeaders(false);
+        var res = await fetch(API + "&sessionId=" + encodeURIComponent(sessionId), { method: "GET", headers: headers });
+        if (!res.ok) return;
+        var msgs = await res.json();
+        chatEl.innerHTML = "";
+        hasMessages = true;
+        currentSessionId = sessionId;
+        msgs.forEach(function (m) {
+          if (m.userMessage) addMessage(m.userMessage, "user");
+          if (m.botResponse) addMessage(m.botResponse, "bot");
+        });
+        loadHistory();
+      } catch (err) { console.error("loadSession:", err); }
+    }
+
+    // ── PDF Upload ────────────────────────────────────────────
+    function openFilePicker() { document.getElementById("pdfFile").click(); }
+
+    function uploadPDF() {
+      var fi = document.getElementById("pdfFile");
+      var file = fi.files[0];
+      if (!file) return;
+      var emailInput = document.getElementById("modalEmail");
+      if (loggedInUser && loggedInUser.username && !emailInput.value) {
+        emailInput.value = loggedInUser.username;
+      }
+      document.getElementById("modalFileName").textContent = file.name;
+      document.getElementById("pdfModal").style.display = "flex";
+      document.getElementById("modalUploadBtn").disabled = false;
+      document.getElementById("modalUploadBtn").textContent = "Upload & Process";
+    }
+
+    function closeModal() {
+      document.getElementById("pdfModal").style.display = "none";
+      document.getElementById("pdfFile").value = "";
+    }
+
+    function handleModalOverlayClick(e) {
+      if (e.target.id === "pdfModal") closeModal();
+    }
+
+    async function doUpload() {
+      var fi = document.getElementById("pdfFile");
+      var file = fi.files[0];
+      var email = document.getElementById("modalEmail").value.trim();
+      if (!file) { closeModal(); return; }
+
+      var btn = document.getElementById("modalUploadBtn");
+      btn.disabled = true; btn.textContent = "Processing...";
+
+      var uploadingRow = addPdfBubble(file.name, null, "uploading");
+      closeModal();
+
+      var reader = new FileReader();
+      reader.onload = async function () {
+        var b64 = reader.result.split(",")[1];
+        try {
+          var body = { file: b64, fileName: file.name };
+          if (email && email.includes("@")) body.email = email;
+
+          var res = await fetch(UPLOAD_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+          });
+
+          var rawText = await res.text();
+
+          if (!res.ok) {
+            if (uploadingRow && uploadingRow.parentNode) uploadingRow.remove();
+            addPdfBubble(file.name, null, "error");
+            var errMsg = rawText;
+            try { errMsg = JSON.parse(rawText).error || rawText; } catch (_) { }
+            showToast("Upload failed: " + errMsg, "error");
+            btn.disabled = false; btn.textContent = "Upload & Process";
+            return;
+          }
+
+          var data = {};
+          try { data = JSON.parse(rawText); } catch (_) { }
+          var chars = data.chars || 0;
+
+          if (uploadingRow && uploadingRow.parentNode) uploadingRow.remove();
+          addPdfBubble(file.name, chars, "success");
+
+          var emailNote = data.emailSent ? " 📧 Email confirmation sent!" : "";
+          showToast("✅ PDF ready — " + chars.toLocaleString() + " characters extracted." + emailNote, "success");
+
+          setTimeout(function () {
+            addMessage("📄 PDF uploaded! You can now ask me anything about \"" + file.name + "\" — try \"Summarize this document\" or ask a specific question.", "bot");
+          }, 600);
+
+          setTimeout(function () {
+            var msgEl = document.getElementById("msg");
+            if (msgEl && msgEl.placeholder.indexOf("Message") > -1) {
+              msgEl.placeholder = 'Ask about "' + file.name.replace(/\.pdf$/i, "") + '"...';
+            }
+          }, 800);
+
+          document.getElementById("pdfFile").value = "";
+
+        } catch (err) {
+          if (uploadingRow && uploadingRow.parentNode) uploadingRow.remove();
+          addPdfBubble(file.name, null, "error");
+          showToast("Upload error: " + err.message, "error");
+          btn.disabled = false; btn.textContent = "Upload & Process";
+        }
+      };
+      reader.onerror = function () {
+        if (uploadingRow && uploadingRow.parentNode) uploadingRow.remove();
+        showToast("Could not read file", "error");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addPdfBubble(fileName, chars, status) {
+      hideWelcome();
+
+      var wrap = document.createElement("div");
+      wrap.className = "pdf-bubble-wrap";
+
+      var inner = document.createElement("div");
+      inner.className = "msg-inner";
+
+      var av = document.createElement("div");
+      av.className = "avatar user-av";
+      var initials = "U";
+      if (loggedInUser && loggedInUser.username) initials = loggedInUser.username[0].toUpperCase();
+      av.textContent = initials;
+
+      var bubble = document.createElement("div");
+      bubble.className = "pdf-bubble";
+
+      var iconDiv = document.createElement("div");
+      iconDiv.className = "pdf-bubble-icon";
+      iconDiv.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>';
+
+      var info = document.createElement("div");
+      info.className = "pdf-bubble-info";
+
+      var nameEl = document.createElement("div");
+      nameEl.className = "pdf-bubble-name";
+      nameEl.textContent = fileName;
+
+      var metaEl = document.createElement("div");
+      metaEl.className = "pdf-bubble-meta";
+
+      var statusEl = document.createElement("div");
+      statusEl.className = "pdf-bubble-status";
+
+      if (status === "uploading") {
+        metaEl.textContent = "Processing...";
+        statusEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Extracting text...';
+        statusEl.style.color = "var(--azure3)";
+      } else if (status === "success") {
+        metaEl.textContent = chars ? chars.toLocaleString() + " characters" : "Processed";
+        statusEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Ready — ask me about it!';
+        statusEl.style.color = "var(--green)";
+      } else {
+        metaEl.textContent = "Upload failed";
+        statusEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Try again';
+        statusEl.style.color = "var(--red)";
+        bubble.style.borderColor = "rgba(239,68,68,0.3)";
+        bubble.style.background = "rgba(239,68,68,0.05)";
+        iconDiv.style.background = "rgba(239,68,68,0.1)";
+        iconDiv.style.color = "var(--red)";
+      }
+
+      var metaTime = document.createElement("div");
+      metaTime.className = "msg-meta";
+      metaTime.textContent = getTime();
+
+      info.appendChild(nameEl);
+      info.appendChild(metaEl);
+      info.appendChild(statusEl);
+      bubble.appendChild(iconDiv);
+      bubble.appendChild(info);
+
+      var contentWrap = document.createElement("div");
+      contentWrap.className = "msg-content";
+      contentWrap.appendChild(bubble);
+      contentWrap.appendChild(metaTime);
+
+      inner.appendChild(contentWrap);
+      inner.appendChild(av);
+      wrap.appendChild(inner);
+      chatEl.appendChild(wrap);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return wrap;
+    }
+
+    // ── Toast ─────────────────────────────────────────────────
+    function showToast(msg, type) {
+      var t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = "toast show";
+      if (type === "error") {
+        t.style.color = "var(--red)"; t.style.borderColor = "rgba(239,68,68,0.3)";
+        t.style.background = "rgba(239,68,68,0.1)";
+      } else if (type === "info") {
+        t.style.color = "var(--azure3)"; t.style.borderColor = "rgba(37,99,235,0.3)";
+        t.style.background = "rgba(37,99,235,0.1)";
+      } else {
+        t.style.color = "var(--green)"; t.style.borderColor = "rgba(16,185,129,0.3)";
+        t.style.background = "rgba(16,185,129,0.08)";
+      }
+      setTimeout(function () { t.className = "toast"; }, 3500);
+    }
+  </script>
+</body>
+
+</html>

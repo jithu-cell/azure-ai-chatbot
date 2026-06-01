@@ -1,0 +1,18 @@
+{
+  "name": "azure-ai-chatbot-functions",
+  "version": "1.0.0",
+  "description": "Azure Functions backend for AI ChatBot",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "axios": "^1.6.0",
+    "mssql": "^10.0.1",
+    "pdf-parse": "^1.1.1",
+    "@azure/communication-email": "^1.0.0"
+  },
+  "scripts": {
+    "start": "func start",
+    "test": "echo \"No tests configured\" && exit 0"
+  }
+}

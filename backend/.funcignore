@@ -1,0 +1,11 @@
+.git*
+.vscode
+local.settings.json
+test
+tests
+*.test.js
+*.spec.js
+*.md
+.env
+.DS_Store
+node_modules/.cache

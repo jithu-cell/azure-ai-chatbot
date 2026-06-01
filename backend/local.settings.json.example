@@ -1,0 +1,26 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+
+    "DB_USER":     "YOUR_SQL_USERNAME",
+    "DB_PASSWORD": "YOUR_SQL_PASSWORD",
+    "DB_SERVER":   "YOUR-SERVER.database.windows.net",
+    "DB_NAME":     "YOUR_DATABASE_NAME",
+
+    "OPENAI_API_KEY":    "YOUR_AZURE_OPENAI_API_KEY",
+    "OPENAI_ENDPOINT":   "https://YOUR-RESOURCE.openai.azure.com/",
+    "OPENAI_DEPLOYMENT": "chat-model",
+
+    "TRANSLATOR_KEY":    "YOUR_TRANSLATOR_KEY",
+    "TRANSLATOR_REGION": "global",
+
+    "COMMS_CONNECTION_STRING": "YOUR_COMMS_CONNECTION_STRING",
+    "COMMS_SENDER":            "DoNotReply@YOUR_DOMAIN.azurecomm.net",
+
+    "FRONTEND_URL": "https://YOUR-STORAGE.z7.web.core.windows.net/",
+
+    "APPLICATIONINSIGHTS_CONNECTION_STRING": "YOUR_APPINSIGHTS_CONNECTION_STRING"
+  }
+}
